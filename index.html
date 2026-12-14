@@ -998,34 +998,60 @@ window.PJBNatal = (function(){
   };
 })();
 
-/* ===== Fita de luzes no topo (opcional) ===== */
+/* ===== Fita de luzes no topo: guirlanda que pende em arcos ===== */
 window.PJBFita = (function(){
-  var el = null;
-  function montar(){
-    if(el) return;
-    el = document.createElement('div');
-    el.id = 'pjb-fita';
-    el.setAttribute('aria-hidden','true');
-    var css = document.createElement('style');
-    css.textContent =
-      '#pjb-fita{position:fixed;left:0;right:0;top:0;height:2px;z-index:10;pointer-events:none;' +
-      'background:linear-gradient(90deg,transparent,rgba(198,166,100,.45) 12%,rgba(198,166,100,.45) 88%,transparent)}' +
-      '#pjb-fita i{position:absolute;top:-1px;width:4px;height:4px;border-radius:50%;background:#E3CB96;' +
-      'box-shadow:0 0 7px 2px rgba(198,166,100,.75);animation:pjbpisca 3.2s ease-in-out infinite}' +
-      '@keyframes pjbpisca{0%,100%{opacity:.25}50%{opacity:1}}' +
-      '@media (prefers-reduced-motion: reduce){#pjb-fita i{animation:none;opacity:.7}}';
-    document.head.appendChild(css);
-    for(var i=0;i<24;i++){
-      var p = document.createElement('i');
-      p.style.left = (2 + i*4.1) + '%';
-      p.style.animationDelay = (Math.random()*3.2).toFixed(2) + 's';
-      el.appendChild(p);
-    }
-    document.body.appendChild(el);
-  }
-  return { ligar: function(v){ montar(); el.style.display = v ? 'block' : 'none'; } };
-})();
+  var svg = null, tmr = null, ligada = false;
 
+  function css(){
+    var st = document.createElement('style');
+    st.textContent =
+      '#pjb-fita{position:fixed;left:0;top:0;width:100%;height:36px;z-index:101;pointer-events:none;overflow:visible}' +
+      '#pjb-fita .lz{fill:#E3CB96;filter:drop-shadow(0 0 5px rgba(198,166,100,.95));' +
+      'animation:pjbpisca 3.4s ease-in-out infinite}' +
+      '@keyframes pjbpisca{0%,100%{opacity:.3}50%{opacity:1}}' +
+      '@media (prefers-reduced-motion: reduce){#pjb-fita .lz{animation:none;opacity:.85}}';
+    document.head.appendChild(st);
+  }
+
+  function desenha(){
+    var W = window.innerWidth;
+    var sag = W < 760 ? 9 : 13;
+    var n   = Math.max(5, Math.round(W / (W < 760 ? 78 : 112)));
+    var passo = W / n, d = 'M 0 2', luzes = '', i;
+    for(i=0;i<n;i++){
+      var x0 = i*passo, x1 = (i+1)*passo, mx = (x0+x1)/2;
+      d += ' Q ' + mx.toFixed(1) + ' ' + (2 + sag*2) + ' ' + x1.toFixed(1) + ' 2';
+      luzes += '<circle cx="' + mx.toFixed(1) + '" cy="' + (2+sag) + '" r="' + (W<760?2.6:3.2) +
+               '" class="lz" style="animation-delay:' + (Math.random()*3.4).toFixed(2) + 's"/>';
+    }
+    svg.setAttribute('viewBox', '0 0 ' + W + ' 36');
+    svg.innerHTML = '<path d="' + d + '" fill="none" stroke="rgba(198,166,100,.45)" stroke-width="1.1"/>' + luzes;
+  }
+
+  function montar(){
+    if(svg) return;
+    css();
+    svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.id = 'pjb-fita';
+    svg.setAttribute('aria-hidden','true');
+    svg.setAttribute('preserveAspectRatio','none');
+    document.body.appendChild(svg);
+    desenha();
+    window.addEventListener('resize', function(){
+      clearTimeout(tmr);
+      tmr = setTimeout(function(){ if(ligada) desenha(); }, 200);
+    });
+  }
+
+  return {
+    ligar: function(v){
+      ligada = !!v;
+      montar();
+      svg.style.display = v ? 'block' : 'none';
+      if(v) desenha();
+    }
+  };
+})();
 </script>
 <script>try{ if(window.PJBNatal && PJBNatal.epoca()){ PJBNatal.modo("misto"); PJBFita.ligar(true); } }catch(e){}</script>
 </body>
